@@ -2,12 +2,14 @@ import os
 import json
 import datetime
 import csv
-from logger import Logger
+from timecard.logger import Logger
+from timecard.paths import data_file
 
 class TimeTracker:
     def __init__(self):
         self.logger = Logger()
-        self.state_file = "current_task.json"
+        self.state_file = data_file("current_task.json")
+        self.paused_file = data_file("paused_task.json")
         self.active_task, self.start_time = self._load_state()
 
     def _load_state(self):
@@ -88,6 +90,7 @@ class TimeTracker:
         with open(self.paused_file, "w") as f:
             json.dump(pause_data, f)
 
+        self._clear_state()
         print(f"Paused task '{self.active_task}' at {datetime.datetime.now().strftime('%H:%M:%S')}")
         self.active_task = None
         self.start_time = None
@@ -114,6 +117,7 @@ class TimeTracker:
         print(f"Resumed task '{self.active_task}' from {self.start_time.strftime('%H:%M:%S')}")
 
         os.remove(self.paused_file)
+        self._save_state()
 
     def get_status(self):
         if self.active_task:

@@ -2,9 +2,11 @@ import json
 import os
 from datetime import datetime
 
+from timecard.paths import data_file
+
 class Logger:
-    def __init__(self, filename="logs.json"):
-        self.filename = filename
+    def __init__(self, filename=None):
+        self.filename = filename or data_file("logs.json")
         if not os.path.exists(self.filename):
             with open(self.filename, "w") as f:
                 json.dump([], f)

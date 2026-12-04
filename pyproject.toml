@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "timecard"
+dynamic = ["version"]
+description = "A command-line time tracker: start, pause, stop, summarize and chart your tasks."
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [{ name = "Paramraj Singh Machre" }]
+dependencies = ["matplotlib>=3.5"]
+classifiers = [
+    "Environment :: Console",
+    "Programming Language :: Python :: 3",
+    "Topic :: Office/Business :: Scheduling",
+]
+
+[project.urls]
+Homepage = "https://github.com/bennytobby/TimeCard"
+
+[project.scripts]
+timecard = "timecard.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "timecard.__version__" }

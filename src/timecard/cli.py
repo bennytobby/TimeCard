@@ -1,17 +1,19 @@
 import argparse
-from tracker import TimeTracker
-from logger import Logger
-from visualizer import Visualizer
+from timecard import __version__
+from timecard.tracker import TimeTracker
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description="TimeCard - A CLI time tracker")
+    parser.add_argument("--version", action="version", version=f"timecard {__version__}")
     subparsers = parser.add_subparsers(dest="command")
 
     subparsers.add_parser("start").add_argument("task", help="Task name to start")
     subparsers.add_parser("stop", help="Stop tracking the current task")
     subparsers.add_parser("status", help="Show current tracking status")
     subparsers.add_parser("summary", help="Display a summary of time spent")
-    subparsers.add_parser("visualize", help="Show a bar chart of time spent")
+    subparsers.add_parser("visualize", help="Show a bar chart of time spent").add_argument(
+        "--save", metavar="PATH", help="Save the chart as an image instead of opening a window"
+    )
     subparsers.add_parser("help", help="Show available commands and usage")
     subparsers.add_parser("pause", help="Pause the current task")
     subparsers.add_parser("resume", help="Resume the paused task")
@@ -19,7 +21,7 @@ def main():
     subparsers.add_parser("export").add_argument("--format", choices=["csv", "json"], required=True)
 
 
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     tracker = TimeTracker()
 
     if args.command == "start":
@@ -31,8 +33,10 @@ def main():
     elif args.command == "summary":
         tracker.get_summary()
     elif args.command == "visualize":
+        from timecard.visualizer import Visualizer
+
         visualizer = Visualizer()
-        visualizer.plot_summary()
+        visualizer.plot_summary(save_to=args.save)
     elif args.command == "help" or args.command is None:
         print_help()
     elif args.command == "pause":
@@ -49,15 +53,15 @@ def main():
 
 def print_help():
     print("Usage:")
-    print("  python main.py start <task_name>            Start tracking a task")
-    print("  python main.py stop                         Stop the current task")
-    print("  python main.py pause                        Pause the current task")
-    print("  python main.py resume                       Resume a paused task")
-    print("  python main.py status                       Show current tracking status")
-    print("  python main.py summary                      Display summary of time spent")
-    print("  python main.py visualize                    Show bar chart of time spent")
-    print("  python main.py reset                        Clear all logs and paused tasks")
-    print("  python main.py export --format <csv|json>   Export logs to CSV or JSON file")
+    print("  timecard start <task_name>            Start tracking a task")
+    print("  timecard stop                         Stop the current task")
+    print("  timecard pause                        Pause the current task")
+    print("  timecard resume                       Resume a paused task")
+    print("  timecard status                       Show current tracking status")
+    print("  timecard summary                      Display summary of time spent")
+    print("  timecard visualize [--save PATH]      Show (or save) bar chart of time spent")
+    print("  timecard reset                        Clear all logs and paused tasks")
+    print("  timecard export --format <csv|json>   Export logs to CSV or JSON file")
 
 
 

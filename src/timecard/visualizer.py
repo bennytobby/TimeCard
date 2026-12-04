@@ -1,12 +1,12 @@
-import matplotlib.pyplot as plt
-from logger import Logger
 import datetime
+
+from timecard.logger import Logger
 
 class Visualizer:
     def __init__(self):
         self.logger = Logger()
 
-    def plot_summary(self):
+    def plot_summary(self, save_to=None):
         logs = self.logger.load_logs()
         now = datetime.datetime.now()
         summary = {}
@@ -23,6 +23,12 @@ class Visualizer:
             print(f"No data to visualize.")
             return
 
+        if save_to:
+            import matplotlib
+
+            matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+
         tasks = list(summary.keys())
         minutes = list(summary.values())
 
@@ -33,4 +39,8 @@ class Visualizer:
         plt.title(f"Time Summary (day)")
         plt.xticks(rotation=45)
         plt.tight_layout()
-        plt.show()
+        if save_to:
+            plt.savefig(save_to, dpi=150)
+            print(f"Chart saved to {save_to}")
+        else:
+            plt.show()
