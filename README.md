@@ -1,40 +1,53 @@
 # TimeCard
 
-**TimeCard** is a lightweight, command-line-based personal time tracking tool that helps you monitor how you spend your day. Easily start, stop, and summarize tasks, and gain insights into your productivity with clean visualizations.
+[![CI](https://github.com/bennytobby/TimeCard/actions/workflows/ci.yml/badge.svg)](https://github.com/bennytobby/TimeCard/actions/workflows/ci.yml)
 
-## Features
+Track where your day goes from the terminal. Start a task, pause it, stop it, then see the totals as a list or a chart.
 
-- Start and stop timing tasks via CLI
-- Automatically logs sessions to a local JSON file
-- View summaries by day or week
-- Visual reports using `matplotlib`
+![A terminal session: start a task, pause, check status, resume, and print the day's summary](docs/terminal.svg)
 
-## Tech Stack
+![Bar chart of minutes spent per task](docs/chart.png)
 
-- Python 3.8+
-- `argparse` for CLI
-- `json` for persistent storage
-- `matplotlib` for visualization
+## Install
 
-## Installation
+TimeCard needs Python 3.9 or newer. The easiest way is [pipx](https://pipx.pypa.io), which gives it its own environment and puts `timecard` on your path:
 
 ```bash
-git clone https://github.com/yourusername/timecard.git
-cd timecard
-pip install -r requirements.txt
+pipx install git+https://github.com/bennytobby/TimeCard.git
 ```
 
-## Usage
+To work on it instead:
 
 ```bash
-python main.py start "Task Name"
-python main.py stop
-python main.py status
-python main.py summary --timeframe week
-python main.py visualize
+git clone https://github.com/bennytobby/TimeCard.git
+cd TimeCard
+make check        # makes .venv, installs TimeCard into it, runs the tests
 ```
 
-## Log Format (`logs.json`)
+## Use
+
+```bash
+timecard start "Write report"       # start timing a task
+timecard pause                      # step away
+timecard resume                     # pick it back up
+timecard status                     # what's running, and for how long
+timecard stop                       # stop and save the session
+timecard summary                    # minutes per task
+timecard visualize                  # open a bar chart
+timecard visualize --save day.png   # or save it as an image
+timecard export --format csv        # write export.csv in this folder (or --format json)
+timecard reset                      # delete every saved session (asks first)
+```
+
+## Where your data lives
+
+Sessions are saved to `~/.timecard/logs.json`, so `timecard` sees the same history from any folder. Set `TIMECARD_HOME` to keep them somewhere else:
+
+```bash
+export TIMECARD_HOME=~/Dropbox/timecard
+```
+
+Each session is one entry:
 
 ```json
 [
@@ -45,3 +58,10 @@ python main.py visualize
   }
 ]
 ```
+
+Upgrading from the old `python main.py` version? Copy the `logs.json` from the folder you used to run it into `~/.timecard/`.
+
+## Development
+
+- `make check` runs the unit tests and a real `timecard` session against a throwaway data folder. CI runs the same on Python 3.9, 3.11 and 3.13, plus a `pipx install` of the repo.
+- `make screenshots` regenerates the two images above from real `timecard` output, using a sample day rather than your own data.
