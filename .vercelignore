@@ -1,0 +1,11 @@
+.venv/
+.nova/
+**/__pycache__/
+web/node_modules/
+web/dist/
+web/test-results/
+build/
+dist/
+*.egg-info/
+.env*
+.vercel/

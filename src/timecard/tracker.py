@@ -2,6 +2,7 @@ import os
 import json
 import datetime
 import csv
+from timecard import stats
 from timecard.logger import Logger
 from timecard.paths import data_file
 
@@ -39,8 +40,28 @@ class TimeTracker:
         self._save_state()
         print(f"Started tracking '{task_name}' at {self.start_time.strftime('%H:%M:%S')}")
 
+    def paused_task(self):
+        """Name of the paused task, or None."""
+        data = self._load_paused()
+        return data.get("task") if data else None
+
+    def _load_paused(self):
+        if not os.path.exists(self.paused_file):
+            return None
+        try:
+            with open(self.paused_file, "r") as f:
+                return json.load(f)
+        except (json.JSONDecodeError, OSError):
+            return None
+
     def stop_task(self):
         if not self.active_task:
+            paused = self.paused_task()
+            if paused:
+                # Its time was already saved when it was paused.
+                os.remove(self.paused_file)
+                print(f"Stopped paused task '{paused}'.")
+                return
             print("No task currently being tracked.")
             return
         end_time = datetime.datetime.now()
@@ -60,38 +81,52 @@ class TimeTracker:
                 pass
 
 
-    def get_summary(self):
+    def get_summary(self, span="day"):
+        """Print time per task for today, the last 7 days ("week") or "all"."""
         logs = self.logger.load_logs()
-        now = datetime.datetime.now()
-        summary = {}
+        today = datetime.date.today()
+        totals = stats.minutes_by_task(logs, today, days=stats.SPAN_DAYS[span])
 
-        for log in logs:
-            start = datetime.datetime.fromisoformat(log["start"])
-            end = datetime.datetime.fromisoformat(log["end"])
+        print(f"Time summary: {stats.span_title(span, today)}")
+        if not totals:
+            hint = {
+                "day": "Nothing logged today. Try: timecard summary --week (or --all)",
+                "week": "Nothing logged in the last 7 days. Try: timecard summary --all",
+                "all": 'Nothing logged yet. Start with: timecard start "Task"',
+            }[span]
+            print(f"  {hint}")
+            return
 
-            task = log["task"]
-            duration = (end - start).total_seconds() / 60
-            summary[task] = summary.get(task, 0) + duration
+        # Wide enough for every task name and a "Sat 28 Nov" day label.
+        width = max([len(task) for task in totals] + [10]) + 2
+        for task, minutes in totals.items():
+            print(f"  {task:<{width}}{stats.fmt_minutes(minutes):>7}")
+        print(f"  {'Total':<{width}}{stats.fmt_minutes(sum(totals.values())):>7}")
 
-        print(f"\n Time Summary (day):")
-        for task, minutes in summary.items():
-            print(f"• {task}: {round(minutes, 2)} minutes")
+        if span == "week":
+            print("\nBy day:")
+            for day, minutes in stats.minutes_by_day(logs, today, 7):
+                print(f"  {stats.fmt_date(day):<{width}}{stats.fmt_minutes(minutes) if minutes else '·':>7}")
 
     def pause_task(self):
         if not self.active_task:
             print("No task is currently active to pause.")
             return
 
+        # Save the time worked so far as its own session, so the pause
+        # itself is never counted.
+        now = datetime.datetime.now()
+        self.logger.append_log(self.active_task, self.start_time, now)
         pause_data = {
             "task": self.active_task,
-            "start_time": self.start_time.isoformat()
+            "paused_at": now.isoformat()
         }
 
         with open(self.paused_file, "w") as f:
             json.dump(pause_data, f)
 
         self._clear_state()
-        print(f"Paused task '{self.active_task}' at {datetime.datetime.now().strftime('%H:%M:%S')}")
+        print(f"Paused task '{self.active_task}' at {now.strftime('%H:%M:%S')}")
         self.active_task = None
         self.start_time = None
 
@@ -112,9 +147,13 @@ class TimeTracker:
             return
 
         self.active_task = pause_data.get("task")
-        self.start_time = datetime.datetime.fromisoformat(pause_data.get("start_time"))
+        if "paused_at" in pause_data:
+            self.start_time = datetime.datetime.now()
+        else:
+            # Paused by an older TimeCard, which saved nothing at pause time.
+            self.start_time = datetime.datetime.fromisoformat(pause_data.get("start_time"))
 
-        print(f"Resumed task '{self.active_task}' from {self.start_time.strftime('%H:%M:%S')}")
+        print(f"Resumed task '{self.active_task}' at {datetime.datetime.now().strftime('%H:%M:%S')}")
 
         os.remove(self.paused_file)
         self._save_state()
@@ -128,7 +167,9 @@ class TimeTracker:
                 with open(self.paused_file, "r") as f:
                     paused_data = json.load(f)
                     task = paused_data.get("task")
-                    paused_at = datetime.datetime.fromisoformat(paused_data.get("start_time"))
+                    paused_at = datetime.datetime.fromisoformat(
+                        paused_data.get("paused_at") or paused_data.get("start_time")
+                    )
                     print(f"Paused task: {task} (paused at {paused_at.strftime('%H:%M:%S')})")
             except Exception:
                 print("A task appears to be paused, but the data is unreadable.")

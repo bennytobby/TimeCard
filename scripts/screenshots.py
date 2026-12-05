@@ -1,12 +1,14 @@
 """Regenerate the README images from real `timecard` runs.
 
-Writes docs/terminal.svg (a terminal session) and docs/chart.png (the
-`visualize` chart). Uses a throwaway TIMECARD_HOME seeded with a sample
-day, so your own ~/.timecard is never read or changed.
+Writes docs/dashboard.svg (the `timecard` dashboard), docs/terminal.svg
+(a terminal session) and docs/chart.png (the `visualize` chart). Uses a
+throwaway TIMECARD_HOME seeded with sample data, so your own ~/.timecard
+is never read or changed.
 
     make screenshots
 """
 
+import asyncio
 import datetime
 import json
 import os
@@ -47,7 +49,8 @@ def timecard_bin():
 
 
 def seed(home):
-    day = datetime.date(2026, 3, 24)
+    # Today, because `summary` and `visualize` show today unless told otherwise.
+    day = datetime.date.today()
     logs = []
     for task, start, end in SAMPLE_DAY:
         logs.append(
@@ -58,6 +61,27 @@ def seed(home):
             }
         )
     (Path(home) / "logs.json").write_text(json.dumps(logs, indent=2))
+
+
+def dashboard_svg(home):
+    os.environ["TIMECARD_HOME"] = home
+    from timecard.app import TimeCardApp
+    from timecard.sample import sample_logs
+
+    logs = sample_logs()
+    (Path(home) / "logs.json").write_text(json.dumps(logs, indent=2))
+    running_since = datetime.datetime.now() - datetime.timedelta(minutes=47, seconds=12)
+    (Path(home) / "current_task.json").write_text(
+        json.dumps({"task": "Write blog post", "start": running_since.isoformat()})
+    )
+
+    async def shoot():
+        app = TimeCardApp()
+        async with app.run_test(size=(104, 26)) as pilot:
+            await pilot.pause(0.5)
+            return app.export_screenshot(title="timecard")
+
+    return asyncio.run(shoot())
 
 
 def run(cmd, env):
@@ -93,7 +117,10 @@ def terminal_svg(lines):
                 f'<tspan fill="#f0f0f5">{escape(text)}</tspan></text>'
             )
         else:
-            out.append(f'<text x="{pad}" y="{y}" fill="#b8b8c4">{escape(text)}</text>')
+            # Non-breaking spaces keep the summary's columns lined up; SVG
+            # renderers collapse runs of plain spaces.
+            text = escape(text).replace(" ", "\u00a0")
+            out.append(f'<text x="{pad}" y="{y}" fill="#b8b8c4">{text}</text>')
         y += line_h
     out.append("</g></svg>")
     return "\n".join(out) + "\n"
@@ -101,6 +128,9 @@ def terminal_svg(lines):
 
 def main():
     DOCS.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory() as home:
+        (DOCS / "dashboard.svg").write_text(dashboard_svg(home))
+
     with tempfile.TemporaryDirectory() as home:
         seed(home)
         env = {**os.environ, "TIMECARD_HOME": home}
@@ -118,7 +148,7 @@ def main():
         seed(home)
         run(["visualize", "--save", str(DOCS / "chart.png")], env)
 
-    print("Wrote docs/terminal.svg and docs/chart.png")
+    print("Wrote docs/dashboard.svg, docs/terminal.svg and docs/chart.png")
 
 
 if __name__ == "__main__":
