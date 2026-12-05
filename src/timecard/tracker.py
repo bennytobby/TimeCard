@@ -2,6 +2,7 @@ import os
 import json
 import datetime
 import csv
+from timecard import stats
 from timecard.logger import Logger
 from timecard.paths import data_file
 
@@ -80,22 +81,32 @@ class TimeTracker:
                 pass
 
 
-    def get_summary(self):
+    def get_summary(self, span="day"):
+        """Print time per task for today, the last 7 days ("week") or "all"."""
         logs = self.logger.load_logs()
-        now = datetime.datetime.now()
-        summary = {}
+        today = datetime.date.today()
+        totals = stats.minutes_by_task(logs, today, days=stats.SPAN_DAYS[span])
 
-        for log in logs:
-            start = datetime.datetime.fromisoformat(log["start"])
-            end = datetime.datetime.fromisoformat(log["end"])
+        print(f"Time summary: {stats.span_title(span, today)}")
+        if not totals:
+            hint = {
+                "day": "Nothing logged today. Try: timecard summary --week (or --all)",
+                "week": "Nothing logged in the last 7 days. Try: timecard summary --all",
+                "all": 'Nothing logged yet. Start with: timecard start "Task"',
+            }[span]
+            print(f"  {hint}")
+            return
 
-            task = log["task"]
-            duration = (end - start).total_seconds() / 60
-            summary[task] = summary.get(task, 0) + duration
+        # Wide enough for every task name and a "Sat 28 Nov" day label.
+        width = max([len(task) for task in totals] + [10]) + 2
+        for task, minutes in totals.items():
+            print(f"  {task:<{width}}{stats.fmt_minutes(minutes):>7}")
+        print(f"  {'Total':<{width}}{stats.fmt_minutes(sum(totals.values())):>7}")
 
-        print(f"\n Time Summary (day):")
-        for task, minutes in summary.items():
-            print(f"• {task}: {round(minutes, 2)} minutes")
+        if span == "week":
+            print("\nBy day:")
+            for day, minutes in stats.minutes_by_day(logs, today, 7):
+                print(f"  {stats.fmt_date(day):<{width}}{stats.fmt_minutes(minutes) if minutes else '·':>7}")
 
     def pause_task(self):
         if not self.active_task:

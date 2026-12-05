@@ -26,8 +26,7 @@ async function type(page, text) {
   await page.keyboard.press("Enter");
 }
 
-test("desktop: commands, dashboard and chart", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop");
+test("desktop: commands, dashboard and chart", async ({ page }) => {
   const problems = watchForProblems(page);
   await ready(page);
 
@@ -38,7 +37,14 @@ test("desktop: commands, dashboard and chart", async ({ page }, info) => {
   await expect(screen(page)).toContainText("Started tracking 'Playwright run'");
 
   await page.getByRole("button", { name: "timecard summary" }).click();
+  await expect(screen(page)).toContainText("Time summary: today");
   await expect(screen(page)).toContainText("Deep work: thesis");
+  // Yesterday's "Reading" session only shows up over a wider range.
+  await expect(screen(page)).not.toContainText("Reading");
+  await type(page, "timecard summary --week");
+  await expect(screen(page)).toContainText("Time summary: last 7 days");
+  await expect(screen(page)).toContainText("Reading");
+  await type(page, "clear");
 
   // The real Textual dashboard, drawn into the terminal.
   await page.getByRole("button", { name: "timecard", exact: true }).click();
@@ -63,7 +69,7 @@ test("desktop: commands, dashboard and chart", async ({ page }, info) => {
   await type(page, "timecard status");
   await expect(screen(page)).toContainText("Paused task: Playwright run");
 
-  await page.getByRole("button", { name: "timecard visualize" }).click();
+  await type(page, "timecard visualize --week");
   const chart = page.getByRole("img", { name: /Bar chart of minutes/ });
   await expect(chart).toBeVisible({ timeout: 180_000 });
   expect(await chart.evaluate((img) => img.naturalWidth)).toBeGreaterThan(500);
@@ -72,8 +78,51 @@ test("desktop: commands, dashboard and chart", async ({ page }, info) => {
   expect(problems).toEqual([]);
 });
 
-test("phone: commands work and the dashboard explains itself", async ({ page }, info) => {
-  test.skip(info.project.name !== "phone");
+test("desktop: demo keeps saved sessions", async ({ page }) => {
+  const problems = watchForProblems(page);
+  await ready(page);
+
+  await type(page, 'timecard start "My own task"');
+  await expect(screen(page)).toContainText("Started tracking 'My own task'");
+  await type(page, "timecard stop");
+  await expect(screen(page)).toContainText("Stopped tracking 'My own task'");
+  await type(page, "demo");
+  await expect(screen(page)).toContainText("next to your 1 saved");
+
+  await page.reload();
+  await expect(screen(page)).toContainText("Ready.", { timeout: 120_000 });
+  await type(page, "timecard summary --all");
+  await expect(screen(page)).toContainText("Time summary: all time");
+  await expect(screen(page)).toContainText("My own task");
+  await expect(screen(page)).toContainText("Deep work: thesis");
+
+  // Running it again doesn't double the sample week.
+  await type(page, "demo");
+  await expect(screen(page)).toContainText("already loaded");
+
+  expect(problems).toEqual([]);
+});
+
+test("desktop: an empty chart request clears the old chart", async ({ page }) => {
+  const problems = watchForProblems(page);
+  await ready(page);
+
+  await type(page, "demo");
+  await expect(screen(page)).toContainText("Loaded a sample week");
+  await type(page, "timecard visualize --all");
+  const chart = page.getByRole("img", { name: /Bar chart of minutes/ });
+  await expect(chart).toBeVisible({ timeout: 180_000 });
+
+  await type(page, "timecard reset");
+  await expect(screen(page)).toContainText("All logs and paused task have been cleared");
+  await type(page, "timecard visualize");
+  await expect(screen(page)).toContainText("Nothing to chart for today");
+  await expect(chart).toBeHidden();
+
+  expect(problems).toEqual([]);
+});
+
+test("phone: commands work and the dashboard explains itself", async ({ page }) => {
   const problems = watchForProblems(page);
   await ready(page);
 

@@ -125,13 +125,67 @@ class TimeCardTest(unittest.TestCase):
         self.assertIn("No task is currently being tracked", self.run_cli("status"))
         self.assertEqual(len(Logger().load_logs()), 1)
 
+    def log_session(self, task, days_ago, minutes):
+        """Save a session that started at 00:01 `days_ago` days back."""
+        day = datetime.date.today() - datetime.timedelta(days=days_ago)
+        start = datetime.datetime.combine(day, datetime.time(0, 1))
+        Logger().append_log(task, start, start + datetime.timedelta(minutes=minutes))
+
     def test_visualize_save_writes_png(self):
-        start = datetime.datetime(2026, 1, 5, 9, 0)
-        Logger().append_log("Deep work", start, start + datetime.timedelta(minutes=90))
+        self.log_session("Deep work", 0, 90)
         chart = os.path.join(self.home, "chart.png")
         self.assertIn("Chart saved", self.run_cli("visualize", "--save", chart))
         with open(chart, "rb") as f:
             self.assertEqual(f.read(8), b"\x89PNG\r\n\x1a\n")
+
+    def test_summary_shows_only_today_by_default(self):
+        self.log_session("Today task", 0, 90)
+        self.log_session("Yesterday task", 1, 45)
+        out = self.run_cli("summary")
+        self.assertIn("Time summary: today", out)
+        self.assertIn("Today task", out)
+        self.assertIn("1h 30m", out)
+        self.assertNotIn("Yesterday task", out)
+        self.assertNotIn("minutes", out)
+        self.assertIn("Total", out)
+
+    def test_summary_all_includes_yesterday(self):
+        self.log_session("Today task", 0, 90)
+        self.log_session("Yesterday task", 1, 45)
+        out = self.run_cli("summary", "--all")
+        self.assertIn("Time summary: all time", out)
+        self.assertIn("Today task", out)
+        self.assertIn("Yesterday task", out)
+        self.assertIn("45m", out)
+        self.assertIn("2h 15m", out)  # the total
+
+    def test_summary_week_covers_the_last_7_days(self):
+        self.log_session("This week", 6, 30)
+        self.log_session("Last week", 7, 30)
+        out = self.run_cli("summary", "--week")
+        self.assertIn("Time summary: last 7 days", out)
+        self.assertIn("This week", out)
+        self.assertNotIn("Last week", out)
+        self.assertIn("By day:", out)
+
+    def test_summary_with_nothing_today_points_to_wider_ranges(self):
+        self.log_session("Yesterday task", 1, 45)
+        out = self.run_cli("summary")
+        self.assertIn("Nothing logged today", out)
+        self.assertNotIn("Yesterday task", out)
+
+    def test_week_and_all_cannot_be_combined(self):
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            main(["summary", "--week", "--all"])
+
+    def test_visualize_leaves_out_yesterday_unless_all(self):
+        self.log_session("Yesterday task", 1, 45)
+        chart = os.path.join(self.home, "chart.png")
+        out = self.run_cli("visualize", "--save", chart)
+        self.assertIn("Nothing to chart for today", out)
+        self.assertFalse(os.path.exists(chart))
+        self.assertIn("Chart saved", self.run_cli("visualize", "--all", "--save", chart))
+        self.assertTrue(os.path.exists(chart))
 
 
 if __name__ == "__main__":

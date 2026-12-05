@@ -13,6 +13,12 @@ import os
 import shlex
 import sys
 
+# timecard reads TIMECARD_HOME when a command runs, not on import, so
+# these can come before the environment is set up below.
+from timecard.cli import main as timecard_main
+from timecard.logger import Logger
+from timecard.sample import sample_logs
+
 HOME = "/home/pyodide"
 DATA = HOME + "/.timecard"
 CHART = "/tmp/timecard-chart.png"
@@ -20,9 +26,6 @@ CHART = "/tmp/timecard-chart.png"
 os.environ["TIMECARD_HOME"] = DATA
 os.makedirs(DATA, exist_ok=True)
 os.chdir(HOME)
-
-from timecard.cli import main as timecard_main  # noqa: E402
-from timecard.sample import sample_logs  # noqa: E402
 
 HELP = """\
 This is a sandbox running the real TimeCard CLI in your browser.
@@ -32,8 +35,9 @@ This is a sandbox running the real TimeCard CLI in your browser.
   timecard pause | resume        take a break, then pick it back up
   timecard status                what's running
   timecard stop                  stop and save
-  timecard summary               minutes per task
-  timecard visualize             chart of time per task
+  timecard summary               time per task today
+  timecard summary --week        the last 7 days (or --all)
+  timecard visualize             chart of today (or --week, --all)
   timecard export --format csv   write export.csv (then: cat export.csv)
   timecard --help                every option
 
@@ -44,6 +48,20 @@ This is a sandbox running the real TimeCard CLI in your browser.
 Your data stays in this browser tab's storage.
 Install for real:  pipx install git+https://github.com/bennytobby/TimeCard.git
 """
+
+
+def load_demo():
+    """Add the sample week to the saved sessions. Never drops a session the
+    visitor logged, and running it twice adds nothing new."""
+    logger = Logger()
+    saved = logger.load_logs()
+    have = {(log.get("task"), log.get("start"), log.get("end")) for log in saved}
+    new = [log for log in sample_logs() if (log["task"], log["start"], log["end"]) not in have]
+    if not new:
+        return "The sample week is already loaded. Try: timecard summary --week\n"
+    logger.save_logs(sorted(saved + new, key=lambda log: str(log.get("start"))))
+    kept = f" next to your {len(saved)} saved" if saved else ""
+    return f"Loaded a sample week ({len(new)} sessions){kept}. Try: timecard summary, or just timecard\n"
 
 
 def _sandbox_input(prompt=""):
@@ -67,9 +85,7 @@ def run(line):
     if cmd == "clear":
         return "", "clear"
     if cmd == "demo":
-        with open(os.path.join(DATA, "logs.json"), "w") as f:
-            json.dump(sample_logs(), f, indent=2)
-        return "Loaded a sample week (15 sessions). Try: timecard summary, or just timecard\n", ""
+        return load_demo(), ""
     if cmd == "ls":
         names = sorted(n for n in os.listdir(".") if not n.startswith("."))
         return ("  ".join(names) or "(no files yet; try timecard export --format csv)") + "\n", ""
@@ -89,7 +105,8 @@ def run(line):
 
     action = ""
     if args[0] == "visualize":
-        args = ["visualize", "--save", CHART]
+        # Keep --week / --all, but always save to the file the page shows.
+        args = ["visualize", *(a for a in args[1:] if a in ("--week", "--all")), "--save", CHART]
         action = "chart"
         if os.path.exists(CHART):
             os.remove(CHART)

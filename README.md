@@ -50,14 +50,16 @@ timecard pause                      # step away
 timecard resume                     # pick it back up
 timecard status                     # what's running, and for how long
 timecard stop                       # stop and save the session
-timecard summary                    # minutes per task
-timecard visualize                  # open a bar chart
+timecard summary                    # time per task today, e.g. "1h 30m"
+timecard summary --week             # the last 7 days, with a total per day
+timecard summary --all              # every session ever logged
+timecard visualize                  # open a bar chart of today (also takes --week or --all)
 timecard visualize --save day.png   # or save it as an image
 timecard export --format csv        # write export.csv in this folder (or --format json)
 timecard reset                      # delete every saved session (asks first)
 ```
 
-`timecard visualize` draws the same totals with matplotlib:
+`timecard visualize` draws the same totals with matplotlib. A session counts toward the day it started on.
 
 ![Bar chart of minutes spent per task](docs/chart.png)
 

@@ -23,7 +23,15 @@ const TYPES = {
 };
 
 createServer((req, res) => {
-  const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^(\.\.[/\\])+/, "");
+  let decoded;
+  try {
+    decoded = decodeURIComponent(new URL(req.url, "http://x").pathname);
+  } catch {
+    // Malformed percent-encoding such as /%E0%A4%A: answer, don't crash.
+    res.writeHead(400, headers).end("Bad request");
+    return;
+  }
+  const path = normalize(decoded).replace(/^(\.\.[/\\])+/, "");
   let file = join(dist, path);
   if (!file.startsWith(dist)) file = dist;
   if (existsSync(file) && statSync(file).isDirectory()) file = join(file, "index.html");
