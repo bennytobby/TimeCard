@@ -114,6 +114,9 @@ async function runLine(text) {
 
     if (action === "clear") term.clear();
     if (action === "chart") showChart();
+    // A visualize that drew nothing (e.g. nothing logged today) must not
+    // leave the previous range's chart on screen.
+    else if (/^timecard\s+visualize\b/.test(trimmed)) hideChart();
     if (action === "dashboard") {
       await openDashboard();
       return;
@@ -299,8 +302,12 @@ function showChart() {
   figure.scrollIntoView({ behavior: "smooth", block: "nearest" });
   out(C.dim("The chart is below the terminal.\n"));
 }
-document.getElementById("chart-close").addEventListener("click", () => {
+function hideChart() {
   document.getElementById("chart").hidden = true;
+}
+
+document.getElementById("chart-close").addEventListener("click", () => {
+  hideChart();
   term.focus();
 });
 

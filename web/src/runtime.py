@@ -16,6 +16,7 @@ import sys
 # timecard reads TIMECARD_HOME when a command runs, not on import, so
 # these can come before the environment is set up below.
 from timecard.cli import main as timecard_main
+from timecard.logger import Logger
 from timecard.sample import sample_logs
 
 HOME = "/home/pyodide"
@@ -49,6 +50,20 @@ Install for real:  pipx install git+https://github.com/bennytobby/TimeCard.git
 """
 
 
+def load_demo():
+    """Add the sample week to the saved sessions. Never drops a session the
+    visitor logged, and running it twice adds nothing new."""
+    logger = Logger()
+    saved = logger.load_logs()
+    have = {(log.get("task"), log.get("start"), log.get("end")) for log in saved}
+    new = [log for log in sample_logs() if (log["task"], log["start"], log["end"]) not in have]
+    if not new:
+        return "The sample week is already loaded. Try: timecard summary --week\n"
+    logger.save_logs(sorted(saved + new, key=lambda log: str(log.get("start"))))
+    kept = f" next to your {len(saved)} saved" if saved else ""
+    return f"Loaded a sample week ({len(new)} sessions){kept}. Try: timecard summary, or just timecard\n"
+
+
 def _sandbox_input(prompt=""):
     print(prompt + "yes   (sandbox: answered for you)")
     return "yes"
@@ -70,9 +85,7 @@ def run(line):
     if cmd == "clear":
         return "", "clear"
     if cmd == "demo":
-        with open(os.path.join(DATA, "logs.json"), "w") as f:
-            json.dump(sample_logs(), f, indent=2)
-        return "Loaded a sample week (15 sessions). Try: timecard summary, or just timecard\n", ""
+        return load_demo(), ""
     if cmd == "ls":
         names = sorted(n for n in os.listdir(".") if not n.startswith("."))
         return ("  ".join(names) or "(no files yet; try timecard export --format csv)") + "\n", ""

@@ -1,3 +1,4 @@
+import asyncio
 import datetime
 import json
 import os
@@ -26,6 +27,14 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
 
     def text(self, app, selector, kind=Label):
         return str(app.query_one(selector, kind).render())
+
+    async def wait_until(self, pilot, check, timeout=5):
+        """Let the app run until `check()` is true; fail after `timeout` seconds."""
+        deadline = asyncio.get_running_loop().time() + timeout
+        while not check():
+            if asyncio.get_running_loop().time() > deadline:
+                self.fail(f"Dashboard didn't reach the expected state within {timeout}s")
+            await pilot.pause(0.05)
 
     async def test_type_a_task_pause_resume_and_stop(self):
         app = TimeCardApp()
@@ -76,8 +85,8 @@ class DashboardTest(unittest.IsolatedAsyncioTestCase):
         app = TimeCardApp()
         async with app.run_test(size=(110, 34)) as pilot:
             TimeTracker().start_task("From another terminal")
-            await pilot.pause(1.2)
-            self.assertIn("From another terminal", self.text(app, "#task"))
+            # The dashboard re-reads the files once a second.
+            await self.wait_until(pilot, lambda: "From another terminal" in self.text(app, "#task"))
             self.assertRegex(str(app.query_one("#clock", Digits).value), r"^00:00:0\d$")
 
     async def test_old_style_paused_file_still_resumes(self):
