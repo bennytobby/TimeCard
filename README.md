@@ -4,6 +4,8 @@
 
 Track where your day goes without leaving the terminal. Type `timecard` and you get a live timer, one-key switching between tasks, and today's and this week's totals as they happen.
 
+**Try it in your browser: [timecard-cli.vercel.app](https://timecard-cli.vercel.app).** It's the real code running on WebAssembly, so there's nothing to install.
+
 ![The TimeCard dashboard: a running timer for "Write blog post", recent tasks, today's time per task and the last 7 days as bars](docs/dashboard.svg)
 
 ## Install
@@ -84,4 +86,5 @@ Upgrading from the old `python main.py` version? Copy the `logs.json` from the f
 ## Development
 
 - `make check` runs the unit tests and a real `timecard` session against a throwaway data folder. CI runs the same on Python 3.10, 3.12 and 3.15, plus a `pipx install` of the repo.
+- `web/` is the browser sandbox: a static site that runs `src/timecard` unchanged in [Pyodide](https://pyodide.org) and deploys to Vercel from `main`. `cd web && npm ci && npx playwright test` builds it and drives it on desktop and phone widths.
 - `make screenshots` regenerates the three images above from real `timecard` output, using a sample day rather than your own data.
