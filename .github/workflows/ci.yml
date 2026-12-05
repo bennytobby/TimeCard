@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.12", "3.15"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Tests and CLI smoke run
+        run: make check
+
+  pipx:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install with pipx, the way the README says
+        run: |
+          python -m pip install --quiet pipx
+          python -m pipx install .
+          export TIMECARD_HOME="$RUNNER_TEMP/timecard"
+          timecard --version
+          timecard start "CI smoke"
+          timecard pause
+          timecard status | grep "Paused task: CI smoke"
+          timecard resume
+          timecard stop
+          timecard summary | grep "CI smoke"
+          timecard visualize --save "$RUNNER_TEMP/chart.png"
+          test -s "$RUNNER_TEMP/chart.png"
