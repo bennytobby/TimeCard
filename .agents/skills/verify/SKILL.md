@@ -32,7 +32,14 @@ export TIMECARD_HOME=$(mktemp -d)
 
 Each command is a separate process, so this is what proves state survives between commands. Open the saved chart and look at it.
 
-If the change touches what the README shows, run `make screenshots` and open `docs/terminal.svg` (render it with `qlmanage -t -s 900 -o <dir> docs/terminal.svg` on a Mac) and `docs/chart.png`.
+## The dashboard
+
+`timecard` with no arguments opens a Textual dashboard, which needs a real terminal. Agents drive it headless instead:
+
+- `tests/test_app.py` presses keys through Textual's `run_test` pilot (type a task, `p`, `p`, `s`, pick a recent task) and checks the files on disk. It runs in `make check`.
+- To look at it, run `make screenshots` and render `docs/dashboard.svg` with `qlmanage -t -s 1400 -o <dir> docs/dashboard.svg` (on a Mac), then open the PNG. Also check a small terminal: run the app with `run_test(size=(80, 24))` and `app.export_screenshot()`. All 7 days of the week panel and the input placeholder must fit.
+
+If the change touches what the README shows, run `make screenshots` and open all three images in `docs/`.
 
 ## Install like a user
 
@@ -41,6 +48,7 @@ CI's `pipx` job does `pipx install .` and runs the same flow. To do it by hand: 
 ## Limits
 
 - `timecard visualize` without `--save` opens a window; agents can't see it, so use `--save`.
+- Agents can't type into a real interactive dashboard; the pilot tests and screenshots stand in for that. Say so in the PR.
 - `timecard reset` asks for confirmation on stdin: `echo yes | timecard reset`.
 
 ## If it won't run

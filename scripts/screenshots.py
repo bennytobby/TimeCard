@@ -1,12 +1,14 @@
 """Regenerate the README images from real `timecard` runs.
 
-Writes docs/terminal.svg (a terminal session) and docs/chart.png (the
-`visualize` chart). Uses a throwaway TIMECARD_HOME seeded with a sample
-day, so your own ~/.timecard is never read or changed.
+Writes docs/dashboard.svg (the `timecard` dashboard), docs/terminal.svg
+(a terminal session) and docs/chart.png (the `visualize` chart). Uses a
+throwaway TIMECARD_HOME seeded with sample data, so your own ~/.timecard
+is never read or changed.
 
     make screenshots
 """
 
+import asyncio
 import datetime
 import json
 import os
@@ -60,6 +62,42 @@ def seed(home):
     (Path(home) / "logs.json").write_text(json.dumps(logs, indent=2))
 
 
+# (days ago, task, start, end) for the dashboard's week of history.
+SAMPLE_WEEK = [
+    (6, "Deep work: thesis", "09:00", "11:40"), (6, "Email", "12:00", "12:30"),
+    (5, "Deep work: thesis", "09:30", "10:45"), (5, "Code review", "14:00", "15:10"),
+    (4, "Gym", "07:00", "08:00"), (4, "Deep work: thesis", "10:00", "13:20"),
+    (3, "Email", "09:00", "09:25"),
+    (2, "Deep work: thesis", "08:30", "12:00"), (2, "Code review", "13:00", "14:30"), (2, "Gym", "18:00", "19:00"),
+    (1, "Reading", "20:00", "21:15"), (1, "Deep work: thesis", "09:00", "10:30"),
+    (0, "Email", "08:40", "09:05"), (0, "Deep work: thesis", "09:10", "11:25"), (0, "Code review", "11:35", "12:20"),
+]
+
+
+def dashboard_svg(home):
+    os.environ["TIMECARD_HOME"] = home
+    from timecard.app import TimeCardApp
+
+    today = datetime.date.today()
+    logs = []
+    for ago, task, start, end in SAMPLE_WEEK:
+        day = today - datetime.timedelta(days=ago)
+        logs.append({"task": task, "start": f"{day}T{start}:00", "end": f"{day}T{end}:00"})
+    (Path(home) / "logs.json").write_text(json.dumps(logs, indent=2))
+    running_since = datetime.datetime.now() - datetime.timedelta(minutes=47, seconds=12)
+    (Path(home) / "current_task.json").write_text(
+        json.dumps({"task": "Write blog post", "start": running_since.isoformat()})
+    )
+
+    async def shoot():
+        app = TimeCardApp()
+        async with app.run_test(size=(104, 26)) as pilot:
+            await pilot.pause(0.5)
+            return app.export_screenshot(title="timecard")
+
+    return asyncio.run(shoot())
+
+
 def run(cmd, env):
     result = subprocess.run(
         [timecard_bin(), *cmd], env=env, capture_output=True, text=True, check=True
@@ -102,6 +140,9 @@ def terminal_svg(lines):
 def main():
     DOCS.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as home:
+        (DOCS / "dashboard.svg").write_text(dashboard_svg(home))
+
+    with tempfile.TemporaryDirectory() as home:
         seed(home)
         env = {**os.environ, "TIMECARD_HOME": home}
 
@@ -118,7 +159,7 @@ def main():
         seed(home)
         run(["visualize", "--save", str(DOCS / "chart.png")], env)
 
-    print("Wrote docs/terminal.svg and docs/chart.png")
+    print("Wrote docs/dashboard.svg, docs/terminal.svg and docs/chart.png")
 
 
 if __name__ == "__main__":
