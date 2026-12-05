@@ -26,7 +26,7 @@ export TIMECARD_HOME=$(mktemp -d)
 .venv/bin/timecard start "Verify"
 .venv/bin/timecard pause && .venv/bin/timecard status     # "Paused task: Verify"
 .venv/bin/timecard resume && .venv/bin/timecard status    # "Currently tracking: Verify"
-.venv/bin/timecard stop && .venv/bin/timecard summary     # "• Verify: … minutes"
+.venv/bin/timecard stop && .venv/bin/timecard summary     # "Verify   0m" under "Time summary: today"
 .venv/bin/timecard visualize --save "$TIMECARD_HOME/chart.png"
 ```
 
@@ -49,6 +49,8 @@ npx playwright test --reporter=line   # builds, serves with vercel.json's header
 ```
 
 Open `web/test-results/verify/*.png` (desktop dashboard, desktop chart, phone) and look at them. The test fails on any console error, so a CSP that blocks Pyodide shows up here. It needs network access (Pyodide from cdn.jsdelivr.net, Textual from PyPI). When the page changes, copy `test-results/verify/og.png` to `web/src/og.png`.
+
+Locally Playwright reuses whatever already listens on port 4317. If every test fails at "Ready." and the page says "Forbidden", something else has that port: run `PORT=4391 npx playwright test` instead.
 
 Playwright's `waitForFunction` is blocked by the site's CSP; use locator assertions. To click around by hand: `node build.mjs && node serve.mjs`, then open http://127.0.0.1:4317.
 

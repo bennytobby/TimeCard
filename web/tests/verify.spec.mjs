@@ -38,7 +38,14 @@ test("desktop: commands, dashboard and chart", async ({ page }, info) => {
   await expect(screen(page)).toContainText("Started tracking 'Playwright run'");
 
   await page.getByRole("button", { name: "timecard summary" }).click();
+  await expect(screen(page)).toContainText("Time summary: today");
   await expect(screen(page)).toContainText("Deep work: thesis");
+  // Yesterday's "Reading" session only shows up over a wider range.
+  await expect(screen(page)).not.toContainText("Reading");
+  await type(page, "timecard summary --week");
+  await expect(screen(page)).toContainText("Time summary: last 7 days");
+  await expect(screen(page)).toContainText("Reading");
+  await type(page, "clear");
 
   // The real Textual dashboard, drawn into the terminal.
   await page.getByRole("button", { name: "timecard", exact: true }).click();
@@ -63,7 +70,7 @@ test("desktop: commands, dashboard and chart", async ({ page }, info) => {
   await type(page, "timecard status");
   await expect(screen(page)).toContainText("Paused task: Playwright run");
 
-  await page.getByRole("button", { name: "timecard visualize" }).click();
+  await type(page, "timecard visualize --week");
   const chart = page.getByRole("img", { name: /Bar chart of minutes/ });
   await expect(chart).toBeVisible({ timeout: 180_000 });
   expect(await chart.evaluate((img) => img.naturalWidth)).toBeGreaterThan(500);

@@ -49,7 +49,8 @@ def timecard_bin():
 
 
 def seed(home):
-    day = datetime.date(2026, 3, 24)
+    # Today, because `summary` and `visualize` show today unless told otherwise.
+    day = datetime.date.today()
     logs = []
     for task, start, end in SAMPLE_DAY:
         logs.append(
@@ -116,7 +117,10 @@ def terminal_svg(lines):
                 f'<tspan fill="#f0f0f5">{escape(text)}</tspan></text>'
             )
         else:
-            out.append(f'<text x="{pad}" y="{y}" fill="#b8b8c4">{escape(text)}</text>')
+            # Non-breaking spaces keep the summary's columns lined up; SVG
+            # renderers collapse runs of plain spaces.
+            text = escape(text).replace(" ", "\u00a0")
+            out.append(f'<text x="{pad}" y="{y}" fill="#b8b8c4">{text}</text>')
         y += line_h
     out.append("</g></svg>")
     return "\n".join(out) + "\n"

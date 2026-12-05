@@ -20,6 +20,15 @@ class StatsTest(unittest.TestCase):
         ]
         self.assertEqual(stats.minutes_by_task(logs, DAY), {"Deep work": 90, "Email": 30})
 
+    def test_minutes_by_task_over_several_days_or_all_time(self):
+        logs = [
+            log("Email", "09:00", "09:20"),
+            log("Email", "09:00", "09:10", day=DAY - datetime.timedelta(days=6)),
+            log("Email", "09:00", "09:40", day=DAY - datetime.timedelta(days=7)),
+        ]
+        self.assertEqual(stats.minutes_by_task(logs, DAY, days=7), {"Email": 30})
+        self.assertEqual(stats.minutes_by_task(logs, DAY, days=None), {"Email": 70})
+
     def test_running_task_counts_up_to_now(self):
         now = datetime.datetime(2026, 3, 24, 15, 45)
         running = ("Writing", datetime.datetime(2026, 3, 24, 15, 0))

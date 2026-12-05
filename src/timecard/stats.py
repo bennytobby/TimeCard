@@ -20,11 +20,14 @@ def _sessions(logs, running=None, now=None):
         yield task, start, now or datetime.datetime.now()
 
 
-def minutes_by_task(logs, day, running=None, now=None):
-    """{task: minutes} for sessions that started on `day`, largest first."""
+def minutes_by_task(logs, day, running=None, now=None, days=1):
+    """{task: minutes} for sessions that started in the `days` days ending on
+    `day` (just `day` by default), largest first. `days=None` counts every
+    session, whatever day it started on."""
+    first = None if days is None else day - datetime.timedelta(days=days - 1)
     totals = {}
     for task, start, end in _sessions(logs, running, now):
-        if start.date() == day:
+        if first is None or first <= start.date() <= day:
             totals[task] = totals.get(task, 0) + (end - start).total_seconds() / 60
     return dict(sorted(totals.items(), key=lambda kv: kv[1], reverse=True))
 
@@ -48,6 +51,25 @@ def recent_tasks(logs, limit=6):
         if len(seen) == limit:
             break
     return seen
+
+
+# How many days each `summary`/`visualize` range covers, ending today.
+SPAN_DAYS = {"day": 1, "week": 7, "all": None}
+
+
+def fmt_date(day):
+    """date(2026, 12, 4) -> 'Fri 4 Dec'."""
+    return f"{day:%a} {day.day} {day:%b}"
+
+
+def span_title(span, today):
+    """Heading for a range: 'today (Fri 4 Dec)', 'last 7 days (28 Nov – 4 Dec)', 'all time'."""
+    if span == "day":
+        return f"today ({fmt_date(today)})"
+    if span == "week":
+        first = today - datetime.timedelta(days=6)
+        return f"last 7 days ({first.day} {first:%b} – {today.day} {today:%b})"
+    return "all time"
 
 
 def fmt_minutes(minutes):

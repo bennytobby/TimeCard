@@ -32,8 +32,9 @@ This is a sandbox running the real TimeCard CLI in your browser.
   timecard pause | resume        take a break, then pick it back up
   timecard status                what's running
   timecard stop                  stop and save
-  timecard summary               minutes per task
-  timecard visualize             chart of time per task
+  timecard summary               time per task today
+  timecard summary --week        the last 7 days (or --all)
+  timecard visualize             chart of today (or --week, --all)
   timecard export --format csv   write export.csv (then: cat export.csv)
   timecard --help                every option
 
@@ -89,7 +90,8 @@ def run(line):
 
     action = ""
     if args[0] == "visualize":
-        args = ["visualize", "--save", CHART]
+        # Keep --week / --all, but always save to the file the page shows.
+        args = ["visualize", *(a for a in args[1:] if a in ("--week", "--all")), "--save", CHART]
         action = "chart"
         if os.path.exists(CHART):
             os.remove(CHART)
