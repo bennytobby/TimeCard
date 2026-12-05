@@ -7,7 +7,7 @@ name = "timecard"
 dynamic = ["version"]
 description = "A command-line time tracker: start, pause, stop, summarize and chart your tasks."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 authors = [{ name = "Paramraj Singh Machre" }]
 dependencies = ["matplotlib>=3.5"]
 classifiers = [

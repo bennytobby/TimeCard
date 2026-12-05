@@ -10,7 +10,7 @@ Track where your day goes from the terminal. Start a task, pause it, stop it, th
 
 ## Install
 
-TimeCard needs Python 3.9 or newer. The easiest way is [pipx](https://pipx.pypa.io), which gives it its own environment and puts `timecard` on your path:
+TimeCard needs Python 3.10 or newer. The easiest way is [pipx](https://pipx.pypa.io), which gives it its own environment and puts `timecard` on your path:
 
 ```bash
 pipx install git+https://github.com/bennytobby/TimeCard.git
@@ -63,5 +63,5 @@ Upgrading from the old `python main.py` version? Copy the `logs.json` from the f
 
 ## Development
 
-- `make check` runs the unit tests and a real `timecard` session against a throwaway data folder. CI runs the same on Python 3.9, 3.11 and 3.13, plus a `pipx install` of the repo.
+- `make check` runs the unit tests and a real `timecard` session against a throwaway data folder. CI runs the same on Python 3.10, 3.12 and 3.15, plus a `pipx install` of the repo.
 - `make screenshots` regenerates the two images above from real `timecard` output, using a sample day rather than your own data.
