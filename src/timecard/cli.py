@@ -1,4 +1,6 @@
 import argparse
+import sys
+
 from timecard import __version__
 from timecard.tracker import TimeTracker
 
@@ -14,6 +16,7 @@ def main(argv=None):
     subparsers.add_parser("visualize", help="Show a bar chart of time spent").add_argument(
         "--save", metavar="PATH", help="Save the chart as an image instead of opening a window"
     )
+    subparsers.add_parser("ui", help="Open the dashboard (same as running timecard on its own)")
     subparsers.add_parser("help", help="Show available commands and usage")
     subparsers.add_parser("pause", help="Pause the current task")
     subparsers.add_parser("resume", help="Resume the paused task")
@@ -22,6 +25,14 @@ def main(argv=None):
 
 
     args = parser.parse_args(argv)
+
+    interactive = sys.stdin.isatty() and sys.stdout.isatty()
+    if args.command == "ui" or (args.command is None and interactive):
+        from timecard.app import run
+
+        run()
+        return
+
     tracker = TimeTracker()
 
     if args.command == "start":
@@ -53,6 +64,7 @@ def main(argv=None):
 
 def print_help():
     print("Usage:")
+    print("  timecard                              Open the dashboard")
     print("  timecard start <task_name>            Start tracking a task")
     print("  timecard stop                         Stop the current task")
     print("  timecard pause                        Pause the current task")

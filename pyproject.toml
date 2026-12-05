@@ -5,11 +5,11 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "timecard"
 dynamic = ["version"]
-description = "A command-line time tracker: start, pause, stop, summarize and chart your tasks."
+description = "A terminal time tracker: a live dashboard plus start, pause, stop, summary and chart commands."
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [{ name = "Paramraj Singh Machre" }]
-dependencies = ["matplotlib>=3.5"]
+dependencies = ["matplotlib>=3.5", "textual>=8.2,<9"]
 classifiers = [
     "Environment :: Console",
     "Programming Language :: Python :: 3",
