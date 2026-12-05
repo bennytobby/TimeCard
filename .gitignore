@@ -11,3 +11,5 @@ current_task.json
 paused_task.json
 export.csv
 export.json
+.vercel
+.env*
