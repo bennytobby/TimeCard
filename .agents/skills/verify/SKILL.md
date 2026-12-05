@@ -39,6 +39,19 @@ Each command is a separate process, so this is what proves state survives betwee
 - `tests/test_app.py` presses keys through Textual's `run_test` pilot (type a task, `p`, `p`, `s`, pick a recent task) and checks the files on disk. It runs in `make check`.
 - To look at it, run `make screenshots` and render `docs/dashboard.svg` with `qlmanage -t -s 1400 -o <dir> docs/dashboard.svg` (on a Mac), then open the PNG. Also check a small terminal: run the app with `run_test(size=(80, 24))` and `app.export_screenshot()`. All 7 days of the week panel and the input placeholder must fit.
 
+## The browser sandbox (`web/`)
+
+A static site that runs `src/timecard` unchanged in Pyodide and draws the dashboard in xterm.js:
+
+```bash
+cd web && NODE_ENV=development npm ci --include=dev
+npx playwright test --reporter=line   # builds, serves with vercel.json's headers, drives desktop + phone
+```
+
+Open `web/test-results/verify/*.png` (desktop dashboard, desktop chart, phone) and look at them. The test fails on any console error, so a CSP that blocks Pyodide shows up here. It needs network access (Pyodide from cdn.jsdelivr.net, Textual from PyPI). When the page changes, copy `test-results/verify/og.png` to `web/src/og.png`.
+
+Playwright's `waitForFunction` is blocked by the site's CSP; use locator assertions. To click around by hand: `node build.mjs && node serve.mjs`, then open http://127.0.0.1:4317.
+
 If the change touches what the README shows, run `make screenshots` and open all three images in `docs/`.
 
 ## Install like a user

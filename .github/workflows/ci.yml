@@ -44,3 +44,28 @@ jobs:
           timecard summary | grep "CI smoke"
           timecard visualize --save "$RUNNER_TEMP/chart.png"
           test -s "$RUNNER_TEMP/chart.png"
+
+  web:
+    # The browser sandbox: real Pyodide from its CDN, real timecard code.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --reporter=line
+        env:
+          CI: "1"
+      - if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: web-verify-screenshots
+          path: web/test-results/
+          if-no-files-found: ignore

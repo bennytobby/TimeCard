@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TimeCard: try the terminal time tracker in your browser</title>
+    <meta
+      name="description"
+      content="TimeCard is a time tracker for your terminal. This page runs its real Python code in your browser, so you can try every command and the live dashboard without installing anything."
+    />
+    <meta property="og:title" content="TimeCard: a time tracker for your terminal" />
+    <meta property="og:description" content="Try the real CLI and its live dashboard in your browser. Nothing to install." />
+    <meta property="og:image" content="/og.png" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/vendor/xterm.css" />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/main.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <span class="brand">TimeCard</span>
+      <a href="https://github.com/bennytobby/TimeCard">GitHub</a>
+    </header>
+
+    <main>
+      <section class="hero">
+        <p class="label">Python · Textual · runs in your browser</p>
+        <h1>Track your day <span class="soft">from the terminal.</span></h1>
+        <p class="sub">
+          This is the real TimeCard CLI, running in your browser with WebAssembly. Type a command, or open the live
+          dashboard with <code>timecard</code>.
+        </p>
+        <div class="actions">
+          <button type="button" class="primary" id="copy-install">Copy install command</button>
+          <a class="secondary" href="https://github.com/bennytobby/TimeCard">View the code</a>
+        </div>
+        <p class="install"><code id="install-cmd">pipx install git+https://github.com/bennytobby/TimeCard.git</code></p>
+        <p class="copied" id="copied" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="demo" aria-label="TimeCard sandbox terminal">
+        <div class="window">
+          <div class="bar" aria-hidden="true">
+            <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+            <span class="title">timecard sandbox</span>
+          </div>
+          <div id="terminal"></div>
+        </div>
+
+        <div class="try">
+          <span class="label">Try</span>
+          <button type="button" class="chip" data-cmd="demo">demo</button>
+          <button type="button" class="chip" data-cmd="timecard">timecard</button>
+          <button type="button" class="chip" data-cmd='timecard start "Write blog post"'>timecard start "Write blog post"</button>
+          <button type="button" class="chip" data-cmd="timecard pause">timecard pause</button>
+          <button type="button" class="chip" data-cmd="timecard summary">timecard summary</button>
+          <button type="button" class="chip" data-cmd="timecard visualize">timecard visualize</button>
+          <button type="button" class="chip" data-cmd="help">help</button>
+        </div>
+        <p class="narrow-note" id="narrow-note" hidden>
+          The live dashboard needs a wider window. On a phone, the commands above still work.
+        </p>
+
+        <figure class="chart" id="chart" hidden>
+          <img id="chart-img" alt="Bar chart of minutes spent per task, drawn by timecard visualize" />
+          <figcaption>
+            Drawn by <code>timecard visualize</code> with matplotlib.
+            <button type="button" class="link" id="chart-close">Hide chart</button>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="facts">
+        <div>
+          <h2>Live dashboard</h2>
+          <p>A running timer, one-key pause and switch, and today's and the week's totals. Built with Textual.</p>
+        </div>
+        <div>
+          <h2>Plain commands</h2>
+          <p><code>start</code>, <code>pause</code>, <code>stop</code>, <code>summary</code>, <code>export</code>. Easy to script or alias.</p>
+        </div>
+        <div>
+          <h2>Your data, one file</h2>
+          <p>Sessions live in <code>~/.timecard/logs.json</code>. Here, they stay in this browser's storage.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        Built by Paramraj Singh Machre · <a href="https://pmachre.vercel.app">pmachre.vercel.app</a> ·
+        Runs on <a href="https://pyodide.org">Pyodide</a>. Nothing you type leaves this page.
+      </p>
+    </footer>
+  </body>
+</html>
