@@ -13,6 +13,11 @@ import os
 import shlex
 import sys
 
+# timecard reads TIMECARD_HOME when a command runs, not on import, so
+# these can come before the environment is set up below.
+from timecard.cli import main as timecard_main
+from timecard.sample import sample_logs
+
 HOME = "/home/pyodide"
 DATA = HOME + "/.timecard"
 CHART = "/tmp/timecard-chart.png"
@@ -20,9 +25,6 @@ CHART = "/tmp/timecard-chart.png"
 os.environ["TIMECARD_HOME"] = DATA
 os.makedirs(DATA, exist_ok=True)
 os.chdir(HOME)
-
-from timecard.cli import main as timecard_main  # noqa: E402
-from timecard.sample import sample_logs  # noqa: E402
 
 HELP = """\
 This is a sandbox running the real TimeCard CLI in your browser.

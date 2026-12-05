@@ -26,8 +26,7 @@ async function type(page, text) {
   await page.keyboard.press("Enter");
 }
 
-test("desktop: commands, dashboard and chart", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop");
+test("desktop: commands, dashboard and chart", async ({ page }) => {
   const problems = watchForProblems(page);
   await ready(page);
 
@@ -79,8 +78,7 @@ test("desktop: commands, dashboard and chart", async ({ page }, info) => {
   expect(problems).toEqual([]);
 });
 
-test("phone: commands work and the dashboard explains itself", async ({ page }, info) => {
-  test.skip(info.project.name !== "phone");
+test("phone: commands work and the dashboard explains itself", async ({ page }) => {
   const problems = watchForProblems(page);
   await ready(page);
 

@@ -11,8 +11,9 @@ export default defineConfig({
   outputDir: "test-results/artifacts",
   use: { baseURL: live || `http://127.0.0.1:${port}` },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 } } },
-    { name: "phone", use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } } },
+    // Each project runs only the test whose title starts with "<name>:".
+    { name: "desktop", grep: /desktop:/, use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 } } },
+    { name: "phone", grep: /phone:/, use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } } },
   ],
   webServer: live
     ? undefined
