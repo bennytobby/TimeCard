@@ -1,6 +1,7 @@
 import contextlib
 import datetime
 import io
+import json
 import os
 import tempfile
 import unittest
@@ -91,6 +92,38 @@ class TimeCardTest(unittest.TestCase):
         self.assertIn("Currently tracking: Write report", self.run_cli("status"))
         self.run_cli("stop")
         self.assertIn("Write report", self.run_cli("summary"))
+
+    def test_paused_time_is_not_counted(self):
+        tracker = TimeTracker()
+        tracker.start_task("Focus")
+        tracker.start_time -= datetime.timedelta(minutes=30)  # worked 30 minutes
+        tracker.pause_task()
+
+        # Come back an hour later: the hour away must not count.
+        paused = os.path.join(self.home, "paused_task.json")
+        with open(paused) as f:
+            data = json.load(f)
+        data["paused_at"] = (datetime.datetime.fromisoformat(data["paused_at"]) - datetime.timedelta(hours=1)).isoformat()
+        with open(paused, "w") as f:
+            json.dump(data, f)
+
+        tracker = TimeTracker()
+        tracker.resume_task()
+        tracker.stop_task()
+        logs = Logger().load_logs()
+        total = sum(
+            (datetime.datetime.fromisoformat(l["end"]) - datetime.datetime.fromisoformat(l["start"])).total_seconds()
+            for l in logs
+        )
+        self.assertEqual(len(logs), 2)
+        self.assertAlmostEqual(total / 60, 30, delta=0.5)
+
+    def test_stop_while_paused_ends_the_task(self):
+        self.run_cli("start", "Errand")
+        self.run_cli("pause")
+        self.assertIn("Stopped paused task 'Errand'", self.run_cli("stop"))
+        self.assertIn("No task is currently being tracked", self.run_cli("status"))
+        self.assertEqual(len(Logger().load_logs()), 1)
 
     def test_visualize_save_writes_png(self):
         start = datetime.datetime(2026, 1, 5, 9, 0)

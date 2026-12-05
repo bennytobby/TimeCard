@@ -39,8 +39,28 @@ class TimeTracker:
         self._save_state()
         print(f"Started tracking '{task_name}' at {self.start_time.strftime('%H:%M:%S')}")
 
+    def paused_task(self):
+        """Name of the paused task, or None."""
+        data = self._load_paused()
+        return data.get("task") if data else None
+
+    def _load_paused(self):
+        if not os.path.exists(self.paused_file):
+            return None
+        try:
+            with open(self.paused_file, "r") as f:
+                return json.load(f)
+        except (json.JSONDecodeError, OSError):
+            return None
+
     def stop_task(self):
         if not self.active_task:
+            paused = self.paused_task()
+            if paused:
+                # Its time was already saved when it was paused.
+                os.remove(self.paused_file)
+                print(f"Stopped paused task '{paused}'.")
+                return
             print("No task currently being tracked.")
             return
         end_time = datetime.datetime.now()
@@ -82,16 +102,20 @@ class TimeTracker:
             print("No task is currently active to pause.")
             return
 
+        # Save the time worked so far as its own session, so the pause
+        # itself is never counted.
+        now = datetime.datetime.now()
+        self.logger.append_log(self.active_task, self.start_time, now)
         pause_data = {
             "task": self.active_task,
-            "start_time": self.start_time.isoformat()
+            "paused_at": now.isoformat()
         }
 
         with open(self.paused_file, "w") as f:
             json.dump(pause_data, f)
 
         self._clear_state()
-        print(f"Paused task '{self.active_task}' at {datetime.datetime.now().strftime('%H:%M:%S')}")
+        print(f"Paused task '{self.active_task}' at {now.strftime('%H:%M:%S')}")
         self.active_task = None
         self.start_time = None
 
@@ -112,9 +136,13 @@ class TimeTracker:
             return
 
         self.active_task = pause_data.get("task")
-        self.start_time = datetime.datetime.fromisoformat(pause_data.get("start_time"))
+        if "paused_at" in pause_data:
+            self.start_time = datetime.datetime.now()
+        else:
+            # Paused by an older TimeCard, which saved nothing at pause time.
+            self.start_time = datetime.datetime.fromisoformat(pause_data.get("start_time"))
 
-        print(f"Resumed task '{self.active_task}' from {self.start_time.strftime('%H:%M:%S')}")
+        print(f"Resumed task '{self.active_task}' at {datetime.datetime.now().strftime('%H:%M:%S')}")
 
         os.remove(self.paused_file)
         self._save_state()
@@ -128,7 +156,9 @@ class TimeTracker:
                 with open(self.paused_file, "r") as f:
                     paused_data = json.load(f)
                     task = paused_data.get("task")
-                    paused_at = datetime.datetime.fromisoformat(paused_data.get("start_time"))
+                    paused_at = datetime.datetime.fromisoformat(
+                        paused_data.get("paused_at") or paused_data.get("start_time")
+                    )
                     print(f"Paused task: {task} (paused at {paused_at.strftime('%H:%M:%S')})")
             except Exception:
                 print("A task appears to be paused, but the data is unreadable.")
