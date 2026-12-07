@@ -140,3 +140,11 @@ test("phone: commands work and the dashboard explains itself", async ({ page }) 
 
   expect(problems).toEqual([]);
 });
+
+test("desktop: only Param's personal site may embed the sandbox", async ({ request }) => {
+  // pmachre.vercel.app opens TimeCard in a dialog ("Try it here"); every other site is refused.
+  const res = await request.get("/");
+  const csp = res.headers()["content-security-policy"] ?? "";
+  const ancestors = csp.split(";").map((d) => d.trim()).find((d) => d.startsWith("frame-ancestors"));
+  expect(ancestors).toBe("frame-ancestors https://pmachre.vercel.app");
+});
