@@ -32,6 +32,11 @@ jobs:
           python-version: "3.12"
       - name: Install with pipx, the way the README says
         run: |
+          # The runner's own PIPX_HOME (/opt/pipx) is writable by every account, which pipx
+          # refuses from 1.19.3 on (pypa/pipx#2714). Use a private folder, as a user has.
+          export PIPX_HOME="$RUNNER_TEMP/pipx" PIPX_BIN_DIR="$RUNNER_TEMP/pipx/bin"
+          export PATH="$PIPX_BIN_DIR:$PATH"
+          mkdir -m 700 "$PIPX_HOME"
           python -m pip install --quiet pipx
           python -m pipx install .
           export TIMECARD_HOME="$RUNNER_TEMP/timecard"
